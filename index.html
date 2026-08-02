@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Research Writing Assistant</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script>
+      window.storage = {
+        async get(key, shared) {
+          const value = localStorage.getItem(key);
+          return value === null ? null : { value };
+        },
+        async set(key, value, shared) {
+          localStorage.setItem(key, value);
+          return true;
+        },
+        async delete(key, shared) {
+          localStorage.removeItem(key);
+          return true;
+        },
+        async list(prefix, shared) {
+          const keys = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (!prefix || key.startsWith(prefix)) keys.push(key);
+          }
+          return { keys };
+        },
+      };
+    </script>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f7f7f7;
+      }
+    </style>
+    <script type="text/babel" data-presets="react" src="app.browser.jsx"></script>
+    <script type="text/babel" data-presets="react">
+      const rootElement = document.getElementById("root");
+      const root = ReactDOM.createRoot(rootElement);
+      root.render(<ResearchWritingAssistant />);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
