@@ -3,10 +3,15 @@ import logging
 import os
 from typing import Any, Dict, Optional
 
+import requests
 from flask import Flask, jsonify, request, Response
+from flask_cors import CORS
 
 from huggingface_service import HuggingFaceClient, HuggingFaceError
 from kaggle_service import KaggleClient, KaggleError
+from wikipedia_service import WikipediaClient, WikipediaError
+from services.ai.provider_factory import create_provider
+from services.ai.base_provider import ProviderError, ProviderUnavailable
 
 
 def load_environment() -> None:
@@ -20,9 +25,16 @@ def load_environment() -> None:
 def create_app() -> Flask:
     load_environment()
     app = Flask(__name__)
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
     configure_logging(app)
     hf_client = create_huggingface_client()
     kaggle_client = create_kaggle_client()
+    wiki_client = create_wikipedia_client()
+    ai_provider = None
+    try:
+        ai_provider = create_provider()
+    except Exception as exc:
+        app.logger.warning("AI provider creation failed: %s", exc)
 
     @app.errorhandler(Exception)
     def handle_general_error(error: Exception) -> Response:
@@ -246,6 +258,54 @@ def create_app() -> Flask:
         )
         return jsonify(make_response(result))
 
+    # Wikipedia endpoints
+    @app.route("/api/wikipedia/search", methods=["GET"])
+    def wikipedia_search() -> Response:
+        query = get_query_param("q")
+        limit = get_query_param("limit", 10, int)
+        if not query:
+            raise ValueError("Missing query parameter 'q'")
+        result = wiki_client.search(query=query, limit=limit)
+        return jsonify(make_response(result))
+
+    @app.route("/api/wikipedia/summary", methods=["GET"])
+    def wikipedia_summary() -> Response:
+        title = get_query_param("title") or get_query_param("q")
+        if not title:
+            raise ValueError("Missing title (query parameter 'title' or 'q')")
+        result = wiki_client.summary(title=title)
+        return jsonify(make_response(result))
+
+    @app.route("/api/wikipedia/page", methods=["GET"])
+    def wikipedia_page() -> Response:
+        title = get_query_param("title")
+        if not title:
+            raise ValueError("Missing title (query parameter 'title')")
+        include_content = get_query_param("content", "false")
+        include_content = str(include_content).lower() in ("1", "true", "yes")
+        related_limit = get_query_param("related_limit", 10, int)
+        result = wiki_client.page(title=title, include_content=include_content, related_limit=related_limit)
+        return jsonify(make_response(result))
+
+    @app.route("/api/ai/messages", methods=["POST"])
+    def ai_messages() -> Response:
+        payload = request.get_json(force=True)
+        if ai_provider is None:
+            raise ProviderUnavailable("No AI provider configured")
+
+        system = payload.get("system")
+        messages = payload.get("messages") or payload.get("content") or []
+        max_tokens = payload.get("max_tokens") or payload.get("maxTokens") or 1024
+        try:
+            result = ai_provider.generate(system=system, messages=messages, max_tokens=max_tokens, **(payload.get("options") or {}))
+            return jsonify(make_response(result))
+        except ProviderUnavailable as exc:
+            app.logger.exception("AI provider unavailable")
+            raise
+        except ProviderError as exc:
+            app.logger.exception("AI provider error")
+            raise
+
     @app.route("/api/status", methods=["GET"])
     def status() -> Response:
         return jsonify(make_response({"huggingface": True, "kaggle": True}, "Service available"))
@@ -274,6 +334,11 @@ def create_kaggle_client() -> KaggleClient:
     if not username or not key:
         raise ValueError("Missing Kaggle credentials in environment variables")
     return KaggleClient(username=username, key=key)
+
+
+def create_wikipedia_client() -> WikipediaClient:
+    # Language could be made configurable later via env var
+    return WikipediaClient()
 
 
 if __name__ == "__main__":

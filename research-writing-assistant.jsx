@@ -37,16 +37,18 @@ const AGENTS = [
   { id: "deck", name: "Deck Architect", verb: "Designing" },
 ];
 
-async function callClaude({ system, messages, maxTokens = 2000, tools }) {
+const API_BASE_URL = "http://127.0.0.1:5000";
+
+async function callAI({ system, messages, maxTokens = 2000, tools }) {
   const body = {
-    model: "claude-sonnet-4-6",
+    model: "default",
     max_tokens: maxTokens,
     system,
     messages,
   };
   if (tools) body.tools = tools;
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const res = await fetch(`${API_BASE_URL}/api/ai/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -407,7 +409,7 @@ function loadPptxGenJS() {
   return pptxLibPromise;
 }
 
-// Builds the system prompt for the Deck Architect agent — asks Claude for a
+// Builds the system prompt for the Deck Architect agent — asks the AI provider for a
 // strict JSON slide spec (same shape buildSlidePlan already understands).
 function deckArchitectPrompt({ slideCountMode, slideCountManual, includeNotes }) {
   const countInstruction =
@@ -1093,7 +1095,7 @@ export default function ResearchWritingAssistant() {
         return;
       }
       if (!window.storage) {
-        setAuthError("Storage isn't available in this preview — this only works when run as a claude.ai artifact.");
+        setAuthError("Storage isn't available in this preview — this only works when run as an AI artifact.");
         return;
       }
       await window.storage.set("lastUsername", SUPER_ADMIN_KEY, false).catch(() => {});
@@ -1134,7 +1136,7 @@ export default function ResearchWritingAssistant() {
           return;
         }
         if (!window.storage) {
-          setAuthError("Storage isn't available in this preview — this only works when run as a claude.ai artifact.");
+          setAuthError("Storage isn't available in this preview — this only works when run as an AI artifact.");
           return;
         }
         await window.storage.set("lastUsername", SUPER_ADMIN_KEY, false).catch(() => {});
@@ -1280,7 +1282,7 @@ export default function ResearchWritingAssistant() {
     try {
       // --- Researcher ---
       setStatus("researcher", "active");
-      const researchNotes = await callClaude({
+      const researchNotes = await callAI({
         system:
           "You are a diligent research agent. Use web search to gather current, accurate, well-sourced information on the user's topic. Return concise findings as a bulleted list of facts, each with its source noted in parentheses. Prioritize recent, credible sources. Do not write prose paragraphs, just tight bullet points. Aim for 8-14 bullets.",
         messages: [{ role: "user", content: `Research this topic thoroughly: ${topic}` }],
@@ -1294,7 +1296,7 @@ export default function ResearchWritingAssistant() {
       setStatus("writer", "active");
       const styleObj = STYLES.find((s) => s.id === style);
       const effectiveLanguage = language === "Other" ? customLanguage.trim() || "English" : language;
-      const draftText = await callClaude({
+      const draftText = await callAI({
         system: `You are a skilled writer. Using the supplied research notes, write a complete piece on the given topic in the "${styleObj.label}" style: ${styleObj.hint}. Write the entire piece in ${effectiveLanguage}. Write only the piece itself (with a title), no meta-commentary. Ground claims in the research notes provided; do not invent facts.`,
         messages: [
           {
@@ -1309,7 +1311,7 @@ export default function ResearchWritingAssistant() {
 
       // --- Editor ---
       setStatus("editor", "active");
-      const editedText = await callClaude({
+      const editedText = await callAI({
         system:
           "You are a meticulous editor. Improve the draft's clarity, flow, and tightness without changing its factual content or overall structure. Fix any awkward phrasing, redundancy, or weak transitions. Return only the final, polished piece — no notes about what you changed.",
         messages: [{ role: "user", content: `Draft to edit:\n\n${draftText}` }],
@@ -1320,7 +1322,7 @@ export default function ResearchWritingAssistant() {
 
       // --- Fact-Checker ---
       setStatus("factcheck", "active");
-      const verificationReport = await callClaude({
+      const verificationReport = await callAI({
         system:
           "You are a rigorous fact-checking agent. You will be given a finished piece of writing. Identify the specific factual claims in it (statistics, dates, names, events, causal claims, attributions). For each notable claim, search the web to verify it — prioritize authoritative and scholarly sources: Google Scholar results, peer-reviewed journal articles, .edu and .gov sites, and established news/reference sources, in addition to general Google search results. Then report back in this format:\n\n" +
           "For each claim: the claim (short), a status of VERIFIED / UNVERIFIED / DISPUTED, and a one-line note naming the corroborating or conflicting source. " +
@@ -1339,7 +1341,7 @@ export default function ResearchWritingAssistant() {
 
       // --- Formatter ---
       setStatus("formatter", "active");
-      const structuredDoc = await callClaude({
+      const structuredDoc = await callAI({
         system:
           `You are a document formatting agent. Convert the supplied piece into a clean, well-structured, assignment-ready document, written in ${effectiveLanguage}. ` +
           "Use Markdown heading syntax only: a single '# ' title line, '## ' for each major section (choose sensible sections for the content, e.g. Introduction, relevant body sections, Conclusion), and '### ' for any sub-points. " +
@@ -1450,7 +1452,7 @@ export default function ResearchWritingAssistant() {
     setExpanded((p) => ({ ...p, deck: false }));
 
     try {
-      const raw = await callClaude({
+      const raw = await callAI({
         system: deckArchitectPrompt({
           slideCountMode: deckSlideCountMode,
           slideCountManual: deckSlideCountManual,
