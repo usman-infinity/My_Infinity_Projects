@@ -1,0 +1,10 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment files
+.env
+
+# Editor folders
+.vscode/

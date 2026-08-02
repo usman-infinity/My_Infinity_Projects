@@ -1,0 +1,281 @@
+import json
+import logging
+import os
+from typing import Any, Dict, Optional
+
+from flask import Flask, jsonify, request, Response
+
+from huggingface_service import HuggingFaceClient, HuggingFaceError
+from kaggle_service import KaggleClient, KaggleError
+
+
+def load_environment() -> None:
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        return
+    load_dotenv()
+
+
+def create_app() -> Flask:
+    load_environment()
+    app = Flask(__name__)
+    configure_logging(app)
+    hf_client = create_huggingface_client()
+    kaggle_client = create_kaggle_client()
+
+    @app.errorhandler(Exception)
+    def handle_general_error(error: Exception) -> Response:
+        app.logger.exception("Unhandled exception")
+        status_code = 500
+        payload = {
+            "success": False,
+            "error": {
+                "type": error.__class__.__name__,
+                "message": str(error),
+            },
+        }
+        if isinstance(error, (HuggingFaceError, KaggleError, ValueError)):
+            status_code = 400
+        return jsonify(payload), status_code
+
+    def make_response(data: Any = None, message: str = "OK") -> Dict[str, Any]:
+        return {"success": True, "message": message, "data": data}
+
+    def get_query_param(name: str, default: Optional[Any] = None, cast_type: Optional[type] = None) -> Any:
+        value = request.args.get(name, default)
+        if cast_type and value is not None:
+            try:
+                value = cast_type(value)
+            except (ValueError, TypeError):
+                raise ValueError(f"Invalid query parameter '{name}'")
+        return value
+
+    # Hugging Face endpoints
+
+    @app.route("/api/huggingface/models", methods=["GET"])
+    def hf_search_models() -> Response:
+        query = get_query_param("q")
+        limit = get_query_param("limit", 20, int)
+        filters = request.args.get("filters")
+        result = hf_client.search_models(query=query, limit=limit, filters=parse_json(filters))
+        return jsonify(make_response(result))
+
+    def parse_json(value: Optional[str]) -> Optional[Dict[str, Any]]:
+        if not value:
+            return None
+        try:
+            return json.loads(value)
+        except ValueError as exc:
+            raise ValueError("Invalid JSON in filters parameter") from exc
+
+    @app.route("/api/huggingface/datasets", methods=["GET"])
+    def hf_search_datasets() -> Response:
+        query = get_query_param("q")
+        limit = get_query_param("limit", 20, int)
+        filters = request.args.get("filters")
+        result = hf_client.search_datasets(query=query, limit=limit, filters=parse_json(filters))
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/spaces", methods=["GET"])
+    def hf_search_spaces() -> Response:
+        query = get_query_param("q")
+        limit = get_query_param("limit", 20, int)
+        filters = request.args.get("filters")
+        result = hf_client.search_spaces(query=query, limit=limit, filters=parse_json(filters))
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/inference", methods=["POST"])
+    def hf_inference() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.inference(
+            model_id=payload.get("model_id"),
+            inputs=payload.get("inputs"),
+            task=payload.get("task"),
+            parameters=payload.get("parameters"),
+            options=payload.get("options"),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/summarization", methods=["POST"])
+    def hf_summarization() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.summarization(
+            model_id=payload.get("model_id"),
+            text=payload.get("text"),
+            max_length=payload.get("max_length", 128),
+            min_length=payload.get("min_length"),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/translation", methods=["POST"])
+    def hf_translation() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.translation(
+            model_id=payload.get("model_id"),
+            text=payload.get("text"),
+            target_language=payload.get("target_language"),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/ocr", methods=["POST"])
+    def hf_ocr() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.ocr(model_id=payload.get("model_id"), inputs=payload.get("inputs"))
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/computer-vision", methods=["POST"])
+    def hf_computer_vision() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.computer_vision(
+            model_id=payload.get("model_id"),
+            inputs=payload.get("inputs"),
+            task=payload.get("task", "image-classification"),
+            parameters=payload.get("parameters"),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/speech-to-text", methods=["POST"])
+    def hf_speech_to_text() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.speech_to_text(model_id=payload.get("model_id"), audio_data=payload.get("audio_data"))
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/embeddings", methods=["POST"])
+    def hf_embeddings() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.embeddings(model_id=payload.get("model_id"), inputs=payload.get("inputs"))
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/feature-extraction", methods=["POST"])
+    def hf_feature_extraction() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.feature_extraction(model_id=payload.get("model_id"), inputs=payload.get("inputs"))
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/question-answering", methods=["POST"])
+    def hf_question_answering() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.question_answering(
+            model_id=payload.get("model_id"),
+            question=payload.get("question"),
+            context=payload.get("context"),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/huggingface/text-classification", methods=["POST"])
+    def hf_text_classification() -> Response:
+        payload = request.get_json(force=True)
+        result = hf_client.text_classification(model_id=payload.get("model_id"), inputs=payload.get("inputs"))
+        return jsonify(make_response(result))
+
+    # Kaggle endpoints
+
+    @app.route("/api/kaggle/datasets/search", methods=["GET"])
+    def kaggle_search_datasets() -> Response:
+        result = kaggle_client.search_datasets(
+            query=get_query_param("q"),
+            page=get_query_param("page", 1, int),
+            page_size=get_query_param("page_size", 20, int),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/datasets/download", methods=["GET"])
+    def kaggle_download_dataset() -> Response:
+        dataset = get_query_param("dataset")
+        file_name = get_query_param("file_name")
+        response = kaggle_client.download_dataset(dataset=dataset, file_name=file_name)
+        return Response(
+            response.iter_content(chunk_size=8192),
+            headers={
+                "Content-Type": response.headers.get("Content-Type", "application/octet-stream"),
+                "Content-Disposition": response.headers.get("Content-Disposition", "attachment"),
+            },
+        )
+
+    @app.route("/api/kaggle/notebooks/search", methods=["GET"])
+    def kaggle_search_notebooks() -> Response:
+        result = kaggle_client.search_notebooks(
+            query=get_query_param("q"),
+            page=get_query_param("page", 1, int),
+            page_size=get_query_param("page_size", 20, int),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/competitions/search", methods=["GET"])
+    def kaggle_search_competitions() -> Response:
+        result = kaggle_client.search_competitions(
+            query=get_query_param("q"),
+            page=get_query_param("page", 1, int),
+            page_size=get_query_param("page_size", 20, int),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/models/search", methods=["GET"])
+    def kaggle_search_models() -> Response:
+        result = kaggle_client.search_models(
+            query=get_query_param("q"),
+            page=get_query_param("page", 1, int),
+            page_size=get_query_param("page_size", 20, int),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/datasets/metadata", methods=["GET"])
+    def kaggle_dataset_metadata() -> Response:
+        result = kaggle_client.dataset_metadata(dataset=get_query_param("dataset"))
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/datasets/preview", methods=["GET"])
+    def kaggle_dataset_preview() -> Response:
+        result = kaggle_client.dataset_preview(dataset=get_query_param("dataset"))
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/datasets/trending", methods=["GET"])
+    def kaggle_trending_datasets() -> Response:
+        result = kaggle_client.trending_datasets(
+            page=get_query_param("page", 1, int),
+            page_size=get_query_param("page_size", 20, int),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/kaggle/datasets/recommended", methods=["GET"])
+    def kaggle_recommended_datasets() -> Response:
+        result = kaggle_client.recommended_datasets(
+            page=get_query_param("page", 1, int),
+            page_size=get_query_param("page_size", 20, int),
+        )
+        return jsonify(make_response(result))
+
+    @app.route("/api/status", methods=["GET"])
+    def status() -> Response:
+        return jsonify(make_response({"huggingface": True, "kaggle": True}, "Service available"))
+
+    return app
+
+
+def configure_logging(app: Flask) -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    app.logger.handlers = logging.getLogger().handlers
+
+
+def create_huggingface_client() -> HuggingFaceClient:
+    token = os.environ.get("HUGGINGFACE_API_TOKEN")
+    if not token:
+        raise ValueError("Missing environment variable HUGGINGFACE_API_TOKEN")
+    return HuggingFaceClient(api_token=token)
+
+
+def create_kaggle_client() -> KaggleClient:
+    username = os.environ.get("KAGGLE_USERNAME")
+    key = os.environ.get("KAGGLE_KEY")
+    if not username or not key:
+        raise ValueError("Missing Kaggle credentials in environment variables")
+    return KaggleClient(username=username, key=key)
+
+
+if __name__ == "__main__":
+    app = create_app()
+    app.run(host="0.0.0.0", port=5000)
