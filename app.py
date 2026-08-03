@@ -4,7 +4,7 @@ import os
 from typing import Any, Dict, Optional
 
 import requests
-from flask import Flask, jsonify, request, Response
+from flask import Flask, jsonify, request, Response, send_file
 from flask_cors import CORS
 
 from huggingface_service import HuggingFaceClient, HuggingFaceError
@@ -27,6 +27,19 @@ def create_app() -> Flask:
     app = Flask(__name__)
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     configure_logging(app)
+
+    @app.route("/")
+    @app.route("/index.html")
+    def serve_index() -> Response:
+        return send_file(os.path.join(os.path.dirname(__file__), "index.html"))
+
+    @app.route("/app.browser.jsx")
+    def serve_browser_js() -> Response:
+        return send_file(
+            os.path.join(os.path.dirname(__file__), "app.browser.jsx"),
+            mimetype="application/javascript",
+        )
+
     hf_client = create_huggingface_client()
     kaggle_client = create_kaggle_client()
     wiki_client = create_wikipedia_client()

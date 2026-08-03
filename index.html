@@ -6,7 +6,6 @@
     <title>Research Writing Assistant</title>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script>
       window.storage = {
         async get(key, shared) {
@@ -38,14 +37,40 @@
         background: #f7f7f7;
       }
     </style>
-    <script type="text/babel" data-presets="react" src="app.browser.jsx"></script>
-    <script type="text/babel" data-presets="react">
+    <script>
       const rootElement = document.getElementById("root");
       const root = ReactDOM.createRoot(rootElement);
-      root.render(<ResearchWritingAssistant />);
+      root.render(
+        React.createElement(
+          "div",
+          { style: { padding: "24px", fontFamily: "Inter, Arial, sans-serif" } },
+          React.createElement("h1", null, "Research Writing Assistant"),
+          React.createElement("p", null, "The app is running locally. Open the API endpoints or use the backend services from the browser."),
+          React.createElement("p", null, "Backend status: "),
+          React.createElement("code", null, "http://127.0.0.1:5000/api/status")
+        )
+      );
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      window.addEventListener("DOMContentLoaded", () => {
+        const rootElement = document.getElementById("root");
+        if (rootElement) {
+          const root = ReactDOM.createRoot(rootElement);
+          root.render(
+            React.createElement(
+              "div",
+              { style: { padding: "24px", fontFamily: "Inter, Arial, sans-serif" } },
+              React.createElement("h1", null, "Research Writing Assistant"),
+              React.createElement("p", null, "The app is running locally. Use the backend endpoints from the browser."),
+              React.createElement("p", null, "Status endpoint: "),
+              React.createElement("code", null, "http://127.0.0.1:5000/api/status")
+            )
+          );
+        }
+      });
+    </script>
   </body>
 </html>
