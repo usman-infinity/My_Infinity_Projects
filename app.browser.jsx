@@ -60,12 +60,13 @@ async function callAI({ system, messages, maxTokens = 2000, tools }) {
   }
 
   const data = await res.json();
-  const text = (data.content || [])
+  const payload = data?.data || data;
+  const text = (payload?.content || [])
     .filter((b) => b.type === "text")
     .map((b) => b.text)
     .join("\n\n")
     .trim();
-  return text;
+  return text || payload?.text || "";
 }
 
 // ---------------------------------------------------------------------------
@@ -1611,12 +1612,33 @@ window.ResearchWritingAssistant = function ResearchWritingAssistant() {
         }
         .rw-grid {
           display: grid;
-          grid-template-columns: 320px 1fr;
+          grid-template-columns: 340px 1fr;
           gap: 0;
           min-height: 100vh;
         }
         @media (max-width: 760px) {
           .rw-grid { grid-template-columns: 1fr; }
+        }
+        .rw-panel-card {
+          border: 1px solid rgba(228,231,226,0.18);
+          background: rgba(255,255,255,0.06);
+          border-radius: 14px;
+          padding: 12px 13px;
+          margin-bottom: 16px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+        .rw-workflow-shell {
+          background: linear-gradient(180deg, #f7f8f4 0%, #eef2ea 100%);
+          border-radius: 24px;
+          border: 1px solid #d8dcd5;
+          box-shadow: 0 12px 30px rgba(27,42,74,0.08);
+        }
+        .rw-output-shell {
+          background: #ffffff;
+          border: 1px solid #d6dcd3;
+          border-radius: 18px;
+          padding: 24px;
+          box-shadow: 0 8px 20px rgba(27,42,74,0.05);
         }
         .rw-doc-body h1, .rw-doc-body h2, .rw-doc-body h3 {
           font-family: 'Fraunces', serif;
@@ -1681,11 +1703,20 @@ window.ResearchWritingAssistant = function ResearchWritingAssistant() {
               fontWeight: 600,
               fontSize: 28,
               lineHeight: 1.15,
-              margin: "0 0 24px 0",
+              margin: "0 0 14px 0",
             }}
           >
             Writing Assistant
           </h1>
+
+          <div className="rw-panel-card" style={{ marginBottom: 18 }}>
+            <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 11, letterSpacing: "0.08em", color: "#B8863B" }}>
+              WORKFLOW
+            </div>
+            <div style={{ fontSize: 14, lineHeight: 1.5, marginTop: 6, color: "#E4E7E2" }}>
+              Shape a research-backed document and presentation from one prompt.
+            </div>
+          </div>
 
           <label style={{ fontSize: 13, fontFamily: "IBM Plex Mono, monospace", color: "#B8BEB9", display: "block", marginBottom: 8 }}>
             TOPIC
@@ -1711,30 +1742,32 @@ window.ResearchWritingAssistant = function ResearchWritingAssistant() {
             }}
           />
 
-          <label style={{ fontSize: 13, fontFamily: "IBM Plex Mono, monospace", color: "#B8BEB9", display: "block", marginBottom: 8 }}>
-            OUTPUT STYLE
-          </label>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 26 }}>
-            {STYLES.map((s) => (
-              <button
-                key={s.id}
-                className="rw-btn"
-                onClick={() => !running && setStyle(s.id)}
-                disabled={running}
-                style={{
-                  textAlign: "left",
-                  background: style === s.id ? "rgba(184,134,59,0.15)" : "transparent",
-                  border: `1px solid ${style === s.id ? "#B8863B" : "rgba(228,231,226,0.22)"}`,
-                  borderRadius: 4,
-                  padding: "10px 12px",
-                  color: "#E4E7E2",
-                  cursor: running ? "default" : "pointer",
-                }}
-              >
-                <div style={{ fontSize: 14, fontWeight: 500 }}>{s.label}</div>
-                <div style={{ fontSize: 12, color: "#9AA39E", marginTop: 2 }}>{s.hint}</div>
-              </button>
-            ))}
+          <div className="rw-panel-card">
+            <label style={{ fontSize: 13, fontFamily: "IBM Plex Mono, monospace", color: "#B8BEB9", display: "block", marginBottom: 8 }}>
+              OUTPUT STYLE
+            </label>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {STYLES.map((s) => (
+                <button
+                  key={s.id}
+                  className="rw-btn"
+                  onClick={() => !running && setStyle(s.id)}
+                  disabled={running}
+                  style={{
+                    textAlign: "left",
+                    background: style === s.id ? "rgba(184,134,59,0.15)" : "transparent",
+                    border: `1px solid ${style === s.id ? "#B8863B" : "rgba(228,231,226,0.22)"}`,
+                    borderRadius: 8,
+                    padding: "10px 12px",
+                    color: "#E4E7E2",
+                    cursor: running ? "default" : "pointer",
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 500 }}>{s.label}</div>
+                  <div style={{ fontSize: 12, color: "#9AA39E", marginTop: 2 }}>{s.hint}</div>
+                </button>
+              ))}
+            </div>
           </div>
 
           <label style={{ fontSize: 13, fontFamily: "IBM Plex Mono, monospace", color: "#B8BEB9", display: "block", marginBottom: 8 }}>
@@ -2074,20 +2107,6 @@ window.ResearchWritingAssistant = function ResearchWritingAssistant() {
             </div>
           )}
 
-          {wikiResults.length > 0 && (
-            <div style={{ marginTop: 16, fontSize: 12, color: "#E4E7E2", fontFamily: "IBM Plex Mono, monospace" }}>
-              <div style={{ marginBottom: 10, fontWeight: 600 }}>Wikipedia results</div>
-              {wikiResults.map((item) => (
-                <div key={item.title} style={{ marginBottom: 12, padding: "10px", background: "rgba(255,255,255,0.05)", borderRadius: 6 }}>
-                  <a href={item.url} target="_blank" rel="noreferrer" style={{ color: "#B8863B", fontWeight: 600, textDecoration: "none", display: "block", marginBottom: 4 }}>
-                    {item.title}
-                  </a>
-                  <div style={{ color: "#D8DBD8", fontSize: 12, lineHeight: 1.5 }}>{item.summary}</div>
-                </div>
-              ))}
-            </div>
-          )}
-
           <button
             className="rw-btn"
             onClick={runPipeline}
@@ -2132,7 +2151,43 @@ window.ResearchWritingAssistant = function ResearchWritingAssistant() {
         </div>
 
         {/* Right: agent rail + output */}
-        <div style={{ padding: "40px 44px", maxWidth: 820 }}>
+        <div style={{ padding: "32px 32px 40px", width: "100%" }}>
+          <div className="rw-workflow-shell" style={{ padding: "22px 22px 8px", marginBottom: 20 }}>
+            <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 11, letterSpacing: "0.08em", color: "#B8863B", marginBottom: 8 }}>
+              WORKFLOW TRACK
+            </div>
+            <div style={{ fontFamily: "Fraunces, serif", fontSize: 22, fontWeight: 600, color: "#1C2321", marginBottom: 8 }}>
+              Live research-to-output pipeline
+            </div>
+            <div style={{ fontSize: 14, color: "#5B6670", lineHeight: 1.6, marginBottom: 16 }}>
+              Each step appears here as the system builds your document and presentation.
+            </div>
+          </div>
+
+          {(wikiLoading || wikiError || wikiResults.length > 0) && (
+            <div className="rw-output-shell" style={{ marginBottom: 20, padding: "18px 20px" }}>
+              <div style={{ fontFamily: "IBM Plex Mono, monospace", fontSize: 11, letterSpacing: "0.12em", color: "#B8863B", marginBottom: 10 }}>
+                WIKIPEDIA RESEARCH
+              </div>
+              {wikiLoading ? (
+                <div style={{ color: "#5B6670", fontSize: 14 }}>Searching Wikipedia…</div>
+              ) : wikiError ? (
+                <div style={{ color: "#A8453D", fontSize: 14 }}>{wikiError}</div>
+              ) : (
+                <div style={{ display: "grid", gap: 10 }}>
+                  {wikiResults.map((item) => (
+                    <div key={item.title} style={{ padding: "12px 14px", background: "#F7F8F4", border: "1px solid #E4E7E2", borderRadius: 8 }}>
+                      <a href={item.url} target="_blank" rel="noreferrer" style={{ color: "#1B2A4A", fontWeight: 600, textDecoration: "none", display: "block", marginBottom: 4 }}>
+                        {item.title}
+                      </a>
+                      <div style={{ color: "#4A5D45", fontSize: 13, lineHeight: 1.55 }}>{item.summary}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div style={{ marginBottom: 40 }}>
             {AGENTS.map((agent, i) => (
               <div key={agent.id} style={{ display: "flex", gap: 16, position: "relative" }}>
@@ -2300,11 +2355,8 @@ window.ResearchWritingAssistant = function ResearchWritingAssistant() {
               </div>
 
               <div
+                className="rw-output-shell"
                 style={{
-                  background: "#FFFFFF",
-                  border: "1px solid #D2D6D0",
-                  borderRadius: 6,
-                  padding: "40px 46px",
                   fontFamily: `${docFont}, serif`,
                   fontSize: 15.5,
                   lineHeight: 1.75,

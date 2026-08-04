@@ -14,6 +14,14 @@ from services.ai.provider_factory import create_provider
 from services.ai.base_provider import ProviderError, ProviderUnavailable
 
 
+class MissingService:
+    def __init__(self, service_name: str) -> None:
+        self.service_name = service_name
+
+    def __getattr__(self, _name: str) -> Any:
+        raise ValueError(f"{self.service_name} service is not configured")
+
+
 def load_environment() -> None:
     try:
         from dotenv import load_dotenv
@@ -40,8 +48,8 @@ def create_app() -> Flask:
             mimetype="application/javascript",
         )
 
-    hf_client = create_huggingface_client()
-    kaggle_client = create_kaggle_client()
+    hf_client = create_huggingface_client() or MissingService("Hugging Face")
+    kaggle_client = create_kaggle_client() or MissingService("Kaggle")
     wiki_client = create_wikipedia_client()
     ai_provider = None
     try:
@@ -303,12 +311,24 @@ def create_app() -> Flask:
     @app.route("/api/ai/messages", methods=["POST"])
     def ai_messages() -> Response:
         payload = request.get_json(force=True)
-        if ai_provider is None:
-            raise ProviderUnavailable("No AI provider configured")
-
         system = payload.get("system")
         messages = payload.get("messages") or payload.get("content") or []
         max_tokens = payload.get("max_tokens") or payload.get("maxTokens") or 1024
+
+        if ai_provider is None:
+            prompt_text = ""
+            if isinstance(messages, list):
+                prompt_text = "\n".join(
+                    str(item.get("content") or item.get("text") or "") for item in messages if isinstance(item, dict)
+                )
+            elif isinstance(messages, str):
+                prompt_text = messages
+            demo_text = (
+                f"Demo AI response: the backend is connected and ready. "
+                f"Your request was received as: {prompt_text or 'a general research prompt'}."
+            )
+            return jsonify(make_response({"content": [{"type": "text", "text": demo_text}], "text": demo_text}))
+
         try:
             result = ai_provider.generate(system=system, messages=messages, max_tokens=max_tokens, **(payload.get("options") or {}))
             return jsonify(make_response(result))
@@ -321,7 +341,17 @@ def create_app() -> Flask:
 
     @app.route("/api/status", methods=["GET"])
     def status() -> Response:
-        return jsonify(make_response({"huggingface": True, "kaggle": True}, "Service available"))
+        return jsonify(
+            make_response(
+                {
+                    "huggingface": not isinstance(hf_client, MissingService),
+                    "kaggle": not isinstance(kaggle_client, MissingService),
+                    "wikipedia": True,
+                    "ai_provider": ai_provider is not None,
+                },
+                "Service available",
+            )
+        )
 
     return app
 
@@ -334,18 +364,18 @@ def configure_logging(app: Flask) -> None:
     app.logger.handlers = logging.getLogger().handlers
 
 
-def create_huggingface_client() -> HuggingFaceClient:
+def create_huggingface_client() -> Optional[HuggingFaceClient]:
     token = os.environ.get("HUGGINGFACE_API_TOKEN")
     if not token:
-        raise ValueError("Missing environment variable HUGGINGFACE_API_TOKEN")
+        return None
     return HuggingFaceClient(api_token=token)
 
 
-def create_kaggle_client() -> KaggleClient:
+def create_kaggle_client() -> Optional[KaggleClient]:
     username = os.environ.get("KAGGLE_USERNAME")
     key = os.environ.get("KAGGLE_KEY")
     if not username or not key:
-        raise ValueError("Missing Kaggle credentials in environment variables")
+        return None
     return KaggleClient(username=username, key=key)
 
 

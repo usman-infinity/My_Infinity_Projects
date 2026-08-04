@@ -6,6 +6,7 @@
     <title>Research Writing Assistant</title>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script>
       window.storage = {
         async get(key, shared) {
@@ -33,44 +34,47 @@
     <style>
       body {
         margin: 0;
-        min-height: 100vh;
-        background: #f7f7f7;
+        background: #e4e7e2;
+        color: #1c2321;
+        font-family: Inter, Arial, sans-serif;
       }
     </style>
-    <script>
-      const rootElement = document.getElementById("root");
-      const root = ReactDOM.createRoot(rootElement);
-      root.render(
-        React.createElement(
-          "div",
-          { style: { padding: "24px", fontFamily: "Inter, Arial, sans-serif" } },
-          React.createElement("h1", null, "Research Writing Assistant"),
-          React.createElement("p", null, "The app is running locally. Open the API endpoints or use the backend services from the browser."),
-          React.createElement("p", null, "Backend status: "),
-          React.createElement("code", null, "http://127.0.0.1:5000/api/status")
-        )
-      );
-    </script>
   </head>
   <body>
     <div id="root"></div>
     <script>
-      window.addEventListener("DOMContentLoaded", () => {
-        const rootElement = document.getElementById("root");
-        if (rootElement) {
-          const root = ReactDOM.createRoot(rootElement);
-          root.render(
-            React.createElement(
-              "div",
-              { style: { padding: "24px", fontFamily: "Inter, Arial, sans-serif" } },
-              React.createElement("h1", null, "Research Writing Assistant"),
-              React.createElement("p", null, "The app is running locally. Use the backend endpoints from the browser."),
-              React.createElement("p", null, "Status endpoint: "),
-              React.createElement("code", null, "http://127.0.0.1:5000/api/status")
-            )
-          );
+      async function loadAppBundle() {
+        const res = await fetch("/app.browser.jsx");
+        if (!res.ok) {
+          throw new Error(`Could not load the app bundle (${res.status})`);
         }
-      });
+        const source = await res.text();
+        const { code } = Babel.transform(source, {
+          presets: [["react", { runtime: "classic" }]],
+          sourceType: "script",
+        });
+        const script = document.createElement("script");
+        script.textContent = code;
+        document.head.appendChild(script);
+        script.remove();
+      }
+
+      loadAppBundle()
+        .then(() => {
+          const root = ReactDOM.createRoot(document.getElementById("root"));
+          const App = window.ResearchWritingAssistant;
+          if (App) {
+            root.render(React.createElement(App));
+          } else {
+            root.render(
+              React.createElement("div", { style: { padding: 24 } }, "The research assistant UI could not be loaded.")
+            );
+          }
+        })
+        .catch((error) => {
+          console.error(error);
+          document.getElementById("root").innerHTML = `<div style="padding:24px;font-family:Inter,Arial,sans-serif;">The research assistant UI could not be loaded.<br />${error.message}</div>`;
+        });
     </script>
   </body>
 </html>
