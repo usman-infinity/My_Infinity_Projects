@@ -1,114 +1,185 @@
-# Research Assistant Platform
+# 🔬 Infinity Research Assistant
 
-This project is being built as a modern AI-powered research assistant that can help users discover papers, understand them, compare them, generate summaries, and accelerate writing. The goal is to create a platform that can compete with tools like Elicit, SciSpace, Consensus, and Perplexity AI by combining search, analysis, PDF interaction, citation support, and writing assistance in one experience.
+<div align="center">
 
-## Final Delivery Vision
+**An AI-powered research workspace designed to discover, understand, compare, and summarize academic knowledge.**
 
-The final product will deliver a complete research workflow:
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/) [![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/) [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 
-- AI chat for research questions and follow-up discussion
-- Paper discovery and detailed paper analysis
-- PDF upload and chat-with-PDF capabilities
-- AI summarization and literature review generation
-- Paper comparison and research gap detection
-- Citation generation and saved research library
-- Recommendations and a polished research dashboard
+</div>
 
-## What This Repository Delivers Right Now
+---
 
-The current version provides the foundation for that vision:
+## ✨ Overview
 
-- A browser-accessible Flask backend
-- A local web frontend entry point for practical testing
-- REST API integrations for:
-  - Wikipedia search
-  - Hugging Face model and dataset discovery
-  - Kaggle dataset discovery
-  - AI messaging endpoints
-- A modular architecture ready for future research features
+**Infinity Research Assistant** is a browser-based research platform that brings search, document understanding, AI conversations, and writing assistance into one focused workflow.
 
-## MVP Feature Set (Version 1)
+It combines a Flask backend, a responsive local frontend, and integrations with major research and AI resources—giving researchers a practical foundation for early-stage academic exploration.
 
-The first release should focus on these core capabilities:
+---
 
-1. AI Chat
-2. Paper Search
-3. Paper Details
-4. PDF Upload
-5. Chat with PDFs (RAG)
-6. AI Summaries
-7. Literature Review Generator
-8. Paper Comparison
-9. Citation Generator
-10. Research Gap Detection
-11. Saved Library
-12. Recommendations
+## 🚀 Key Capabilities
 
-This set provides a strong foundation while remaining realistic to build in an early production version.
+| Capability | What it enables |
+|---|---|
+| 💬 **AI Research Chat** | Ask focused questions and continue detailed follow-up discussions |
+| 🔎 **Paper Discovery** | Search and explore research papers through connected services |
+| 📄 **PDF Workspace** | Upload documents and build chat-with-PDF workflows |
+| 🧠 **AI Summaries** | Generate concise summaries and literature-review material |
+| ⚖️ **Paper Comparison** | Identify similarities, differences, and gaps across research |
+| 📚 **Saved Library** | Keep track of useful papers and research resources |
+| 🔗 **Citation Support** | Generate and organize references for academic writing |
 
-## Advanced Features for Future Versions
+> The project is actively evolving: the current repository provides the core application and integration foundation, with additional MVP and advanced features planned.
 
-After the MVP is stable, the project can expand into:
+---
 
-- AI-powered research roadmap
-- Systematic literature review (SLR) workflow support
-- PRISMA-style project organization
-- Research novelty scoring
-- Fact-checking and claim verification
-- Citation graph exploration
-- Semantic search across a user’s own library
-- Multi-language translation and voice interaction
-- Collaboration and team annotations
+## 🧩 MVP Feature Set
 
-## Tech Stack
+- [ ] AI chat for research questions
+- [ ] Academic paper search and metadata discovery
+- [ ] Detailed paper views
+- [ ] PDF upload and parsing
+- [ ] Retrieval-Augmented Generation (RAG)
+- [ ] AI-generated summaries
+- [ ] Literature review generation
+- [ ] Cross-paper comparison
+- [ ] Citation generation
+- [ ] Personal saved library
+- [ ] Recommendations and research dashboard
 
-- Python
-- Flask
-- Flask-Cors
-- Requests
-- Wikipedia API
-- Browser-based frontend served locally
+---
 
-## Prerequisites
+## 🛠️ Technology Stack
 
-- Python 3.10+
-- pip
+- **Backend:** Python & Flask
+- **Frontend:** HTML, CSS, JavaScript, JSX
+- **API Support:** Flask-CORS & Requests
+- **Data Sources:** Wikipedia, Hugging Face, Kaggle
+- **AI:** Configurable messaging and AI provider integration
+- **Architecture:** Modular service-oriented structure
 
-## Installation
+---
 
-Install dependencies:
+## 📁 Repository Structure
+
+```text
+.
+├── app.py                         # Flask application and API routes
+├── index.html                     # Browser frontend entry point
+├── app.browser.jsx                # Browser-compatible JSX application
+├── research-writing-assistant.jsx # Research and writing interface
+├── transform_jsx.py               # JSX transformation utility
+├── wikipedia_service.py           # Wikipedia integration
+├── huggingface_service.py         # Hugging Face integration
+├── kaggle_service.py              # Kaggle integration
+├── services/                      # Additional modular integrations
+├── requirements.txt               # Python dependencies
+├── .env.example                   # Example environment configuration
+└── .gitignore                     # Ignored files and secrets
+```
+
+---
+
+## ⚙️ Prerequisites
+
+- Python **3.10 or newer**
+- `pip`
+- An optional AI provider API key, depending on enabled integrations
+
+---
+
+## 🏁 Getting Started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/usman-infinity/My_Infinity_Projects.git
+cd My_Infinity_Projects
+```
+
+### 2. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Run the Application
+### 3. Configure environment variables
 
-Start the backend:
+```bash
+cp .env.example .env
+```
+
+Open `.env` and add credentials for any integrations you want to enable. Never commit real API keys or credentials to GitHub.
+
+### 4. Start the backend
 
 ```bash
 python app.py
 ```
 
-Then open the app in your browser at:
+### 5. Open the application
+
+Visit:
 
 ```text
 http://127.0.0.1:5000/
 ```
 
-## Available API Endpoints
+---
 
-- GET /api/status — backend health check
-- GET /api/wikipedia/search — search Wikipedia
-- GET /api/huggingface/models — search Hugging Face models
-- GET /api/huggingface/datasets — search Hugging Face datasets
-- GET /api/kaggle/datasets/search — search Kaggle datasets
-- POST /api/ai/messages — AI chat endpoint
+## 🔌 Available API Endpoints
 
-## Environment Notes
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/status` | Backend health check |
+| `GET` | `/api/wikipedia/search` | Search Wikipedia |
+| `GET` | `/api/huggingface/models` | Discover Hugging Face models |
+| `GET` | `/api/huggingface/datasets` | Discover Hugging Face datasets |
+| `GET` | `/api/kaggle/datasets/search` | Search Kaggle datasets |
+| `POST` | `/api/ai/messages` | Send a message to the AI endpoint |
 
-Some integrations require API credentials. If no AI provider key is configured, the AI chat endpoint will remain unavailable until the proper environment variables are set.
+> Some integrations may require valid environment variables or external service credentials.
 
-## Project Status
+---
 
-This repository now provides a practical starting point for a research assistant platform and a browser-testable foundation for future development. The next phase should focus on implementing the MVP feature set and turning the current architecture into a polished, full-featured research experience.
+## 🌱 Roadmap
+
+### Next
+
+- Complete the core MVP workflow
+- Add persistent document and library storage
+- Improve retrieval quality and source-grounded responses
+- Build a polished research dashboard
+
+### Future
+
+- Systematic literature review support
+- PRISMA-style project organization
+- Research novelty scoring
+- Fact-checking and claim verification
+- Citation knowledge graphs
+- Semantic search across personal libraries
+- Multilingual translation and voice interaction
+- Collaborative annotations and team workspaces
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome.
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes with a clear message
+4. Open a pull request
+
+Please keep contributions focused, documented, and easy to test.
+
+---
+
+## 📬 Contact
+
+Created and maintained by [**@usman-infinity**](https://github.com/usman-infinity).
+
+<p align="center"><strong>Building smarter tools for research, discovery, and knowledge.</strong></p>
